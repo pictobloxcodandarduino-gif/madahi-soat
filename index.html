@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+  <meta charset="UTF-8">
+  <title>سایت صوتی اعضا با جیمیل</title>
+  <style>
+    body {
+      direction: rtl;
+      background: #eefefc;
+      font-family: Tahoma, Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 480px;
+      margin: 50px auto;
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 3px 11px #8be7d7;
+      padding: 32px 28px;
+      text-align: center;
+    }
+    h1 {
+      color: #09aA9E;
+      margin-bottom: 22px;
+      font-size: 2.2em;
+    }
+    label {
+      margin-bottom: 8px;
+      display: block;
+      font-size: 1em;
+    }
+    input[type="text"], input[type="email"], input[type="password"] {
+      width: 80%;
+      padding: 9px;
+      border-radius: 6px;
+      border: 1px solid #9beee0;
+      margin-bottom: 14px;
+      font-size: 1.1em;
+    }
+    button {
+      padding: 8px 26px;
+      background: #09aA9E;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 1em;
+      cursor: pointer;
+      margin-bottom: 5px;
+    }
+    .role {
+      margin-top: 17px;
+      font-size: 1.12em;
+      color: #0a856b;
+      font-weight: bold;
+    }
+    .upload-section {
+      margin: 18px 0 8px 0;
+      padding: 15px;
+      background: #f4fefb;
+      border-radius: 10px;
+    }
+    input[type="file"] {
+      margin: 12px 0 6px 0;
+    }
+    audio {
+      width: 90%;
+      margin: 18px 0;
+    }
+    .audio-list {
+      margin-top: 16px;
+      text-align: right;
+    }
+    .audio-item {
+      margin-bottom: 11px;
+      border-bottom: 1px dashed #9beee0;
+      padding-bottom: 5px;
+    }
+    .error {
+      color: #b73a36;
+      font-weight: bold;
+      margin-bottom: 13px;
+      margin-top: 7px;
+    }
+    .member-list {
+      text-align: left;
+      margin-top: 16px;
+      font-size: 1em;
+      color: #098;
+      background: #eefffc;
+      border-radius: 8px;
+      padding: 8px 16px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>سایت صوتی اعضا با جیمیل</h1>
+  <div id="loginSection">
+    <label for="gmailInput">آدرس جیمیل خود را وارد کنید:</label>
+    <input type="email" id="gmailInput" placeholder="your-gmail@gmail.com">
+    <label for="codeInput">رمز ورود را وارد کنید:</label>
+    <input type="password" id="codeInput" placeholder="رمز ورود...">
+    <button onclick="login()">ورود</button>
+    <div id="errorBox" class="error" style="display:none;"></div>
+  </div>
+  <div id="dashboard" style="display:none;">
+    <div id="roleMsg" class="role"></div>
+    <div class="member-list">
+      <span>اعضای سایت:</span>
+      <ul id="membersUl"></ul>
+    </div>
+    <div id="adminPanel" style="display:none;">
+      <form id="audioForm">
+        <div class="upload-section">
+          <label for="audioInput">فایل صوتی را انتخاب کنید:</label>
+          <input type="file" id="audioInput" accept="audio/*">
+          <button type="submit">بارگذاری صوت</button>
+        </div>
+      </form>
+    </div>
+    <div class="audio-list" id="audioList"></div>
+  </div>
+</div>
+<script>
+  // لیست اعضا (در حافظه موقت)
+  let members = [];
+  let role = null;
+
+  // لیست فایل‌های صوتی (در حافظه موقت)
+  let audioFiles = [];
+
+  function login() {
+    const gmail = document.getElementById('gmailInput').value.trim();
+    const code = document.getElementById('codeInput').value.trim();
+    const errorBox = document.getElementById('errorBox');
+    if (!gmail.endsWith('@gmail.com') || gmail.length < 12) {
+      errorBox.textContent = 'لطفاً یک جیمیل معتبر وارد کنید!';
+      errorBox.style.display = 'block';
+      return;
+    }
+    errorBox.style.display = 'none';
+    // نقش owner یا admin یا member
+    if (code === 'ahmadreza123') {
+      role = 'owner';
+    } else if (code === 'admin48') {
+      role = 'admin';
+    } else {
+      role = 'member';
+    }
+
+    // پیام و دسترسی نقش
+    if (role === 'owner') {
+      document.getElementById('roleMsg').textContent = 'شما اونر هستید و می‌توانید فایل صوتی بارگذاری کنید.';
+      document.getElementById('adminPanel').style.display = 'block';
+    } else if (role === 'admin') {
+      document.getElementById('roleMsg').textContent = 'شما ادمین هستید و می‌توانید فایل صوتی بارگذاری کنید.';
+      document.getElementById('adminPanel').style.display = 'block';
+    } else {
+      document.getElementById('roleMsg').textContent = 'شما عضو معمولی (ممبر) هستید و فقط قادر به شنیدن فایل‌ها هستید!';
+      document.getElementById('adminPanel').style.display = 'none';
+    }
+
+    addMember(gmail, role);
+    document.getElementById('loginSection').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
+    renderAudioList();
+    renderMembers();
+  }
+
+  // افزودن عضو به لیست
+  function addMember(email, role) {
+    if (!members.some(x => x.email === email)) {
+      members.push({email: email, role: role});
+    }
+  }
+  function renderMembers() {
+    const ul = document.getElementById('membersUl');
+    ul.innerHTML = '';
+    members.forEach(function(m){
+      ul.innerHTML += `<li>${m.email} <strong>(${m.role === 'owner' ? 'اونر' : m.role === 'admin' ? 'ادمین' : 'ممبر'})</strong></li>`;
+    });
+  }
+
+  // بارگذاری فایل صوتی توسط owner یا admin
+  document.getElementById('audioForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    if (role !== 'owner' && role !== 'admin') return;
+    const input = document.getElementById('audioInput');
+    if (input.files.length === 0) return;
+    const file = input.files[0];
+    const reader = new FileReader();
+    reader.onload = function(ev){
+      audioFiles.push({name: file.name, src: ev.target.result});
+      renderAudioList();
+      input.value = '';
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // نمایش لیست فایل صوتی
+  function renderAudioList(){
+    const list = document.getElementById('audioList');
+    if(audioFiles.length === 0){
+      list.innerHTML = '<p>هنوز فایل صوتی بارگذاری نشده است.</p>';
+      return;
+    }
+    list.innerHTML = '';
+    audioFiles.forEach(function(audio, idx){
+      list.innerHTML += `
+        <div class="audio-item">
+          <span>${audio.name}</span><br>
+          <audio controls src="${audio.src}"></audio>
+        </div>
+      `;
+    });
+  }
+</script>
+</body>
+</html>
